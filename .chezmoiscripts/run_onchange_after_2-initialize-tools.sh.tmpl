@@ -190,6 +190,58 @@ function initialize_openinterminal() {
   fi
 }
 
+function initialize_android_sdk() {
+  echo "checking for android sdk..."
+  local sdk="/opt/homebrew/share/android-commandlinetools"
+  if ! command -v android >/dev/null 2>&1 || [[ ! -d "$sdk" ]]; then
+    echo "android sdk is not installed, skipping"
+    return 0
+  fi
+
+  if [[ -d "$sdk/emulator" ]]; then
+    echo "android emulator already installed!!"
+  else
+    echo "installing android emulator..."
+    android --sdk="$sdk" sdk install emulator || echo "WARNING: could not install the android emulator"
+  fi
+}
+
+function initialize_xcode() {
+  echo "checking for xcode..."
+  if ! command -v xcodes >/dev/null 2>&1; then
+    echo "xcodes is not installed, skipping"
+    return 0
+  fi
+
+  if [[ -n "$(xcodes installed 2>/dev/null)" ]]; then
+    echo "xcode already installed!!"
+  else
+    echo "installing the latest xcode (asks for an Apple ID)..."
+    xcodes install --latest --select || echo "WARNING: could not install xcode"
+  fi
+
+  if ! xcodebuild -version >/dev/null 2>&1; then
+    echo "WARNING: no xcode selected, skipping the first launch and the ios simulator runtime"
+    return 0
+  fi
+
+  if xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
+    echo "xcode first launch already done!!"
+  else
+    echo "accepting the xcode license and running the first launch..."
+    sudo xcodebuild -license accept
+    sudo xcodebuild -runFirstLaunch
+  fi
+
+  echo "checking for ios simulator runtime..."
+  if xcrun simctl list runtimes 2>/dev/null | grep -q '^iOS '; then
+    echo "ios simulator runtime already installed!!"
+  else
+    echo "downloading the ios simulator runtime..."
+    xcodebuild -downloadPlatform iOS || echo "WARNING: could not download the ios simulator runtime"
+  fi
+}
+
 function main_{{ $item.name }}() {
   echo "initializing tools..."
   initialize_github_cli
@@ -198,6 +250,10 @@ function main_{{ $item.name }}() {
   initialize_gcloud
   initialize_atuin
   initialize_openinterminal
+{{- if has "kholisrag" $.workspaces }}
+  initialize_android_sdk
+  initialize_xcode
+{{- end }}
 }
 
 main_{{ $item.name }} "$@"

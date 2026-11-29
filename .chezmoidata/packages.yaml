@@ -179,6 +179,7 @@ packages:
           - "raspberry-pi-imager"
           - "rectangle-pro"
           - "sf-symbols"
+          - "temurin@25"
           # - "th-ch/youtube-music/youtube-music"
           - "neved4/homebrew-tap/pear"
           # - "wezterm"

@@ -11,6 +11,8 @@ export XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
 export ZDOTDIR=${ZDOTDIR:-$XDG_CONFIG_HOME/zsh}
 
+[[ ! -d /opt/homebrew/share/android-commandlinetools ]] || export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+
 # Ensure path arrays do not contain duplicates.
 typeset -gU path fpath
 
@@ -19,6 +21,7 @@ path=(
   $HOME/{,s}bin(N)
   $HOME/.local/{,s}bin(N)
   /opt/{homebrew,local}/{,s}bin(N)
+  $ANDROID_HOME/{platform-tools,emulator}(N)
   # /usr/local/{,s}bin(N) # temporary disabled for now since its make a problem on some workstation
   $path
 )
