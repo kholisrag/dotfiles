@@ -1,0 +1,2 @@
+# git clone URL; projects.blender.org returns 403 to non-git clients
+^https://projects\.blender\.org/lab/blender_mcp\.git$

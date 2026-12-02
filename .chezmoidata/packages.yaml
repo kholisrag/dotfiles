@@ -13,12 +13,9 @@ packages:
         - "go-task/tap"
         - "hashicorp/tap"
         - "oven-sh/bun"
-        # - "th-ch/youtube-music"
         - "siderolabs/tap"
-        # Not named homebrew-vite-plus, so the tap needs its URL ("name url").
         - "voidzero-dev/vite-plus https://github.com/voidzero-dev/vite-plus"
         - "xcodesorg/made"
-        # - "slp/krun"
 
       brews:
         - "act"
@@ -39,7 +36,6 @@ packages:
         - "doggo"
         - "fd"
         - "fzf"
-        # - "gemini-cli" # deprecated by Homebrew, disabled 2026-12-18; replacement: cask "antigravity-cli"
         - "gh"
         - "ghostscript"
         - "git"
@@ -73,7 +69,6 @@ packages:
         - "oven-sh/bun/bun"
         - "pinentry-mac"
         - "prek"
-        # - "pyenv"
         - "qemu"
         - "ripgrep"
         - "semgrep"
@@ -91,7 +86,6 @@ packages:
         - "trivy"
         - "typos-cli"
         - "uv"
-        # Vite+ CLI: manages Node.js and npm/pnpm per project, replaces nvm (https://viteplus.dev)
         - "voidzero-dev/vite-plus/vp"
         - "vim"
         - "watch"
@@ -124,7 +118,6 @@ packages:
         - "iterm2"
         - "magicquit"
         - "obs"
-        # - "obs-backgroundremoval" # cask disabled by Homebrew 2026-11-13: incompatible with Homebrew install parameters
         - "only-switch"
         - "onyx"
         - "openinterminal"
@@ -139,17 +132,11 @@ packages:
     workspaces:
       - name: "kholisrag"
         brews:
-          # - "ansible"
-          # - "ansible-lint"
-          # - "buildah"
           - "doctl"
           - "fastfetch"
           - "fluxcd/tap/flux"
           - "golangci/tap/golangci-lint"
-          # - "libkrunfw"
-          # - "libkrun"
-          # - "krunvm"
-          # - "podman"
+          - "googleworkspace-cli"
           - "gradle"
           - "librsvg"
           - "oras"
@@ -163,9 +150,8 @@ packages:
           - "android-commandlinetools"
           - "balenaetcher"
           - "betterdisplay"
+          - "blender"
           - "cleanshot"
-          # - "cursor"
-          # - "clover-configurator"
           - "daisydisk"
           - "drawio"
           - "gitkraken"
@@ -173,16 +159,13 @@ packages:
           - "loopback"
           - "mitmproxy"
           - "obsidian"
-          # - "opencore-configurator" # cask disabled by Homebrew 2026-09-01: fails the macOS Gatekeeper check
-          - "paseo"
-          # - "podman-desktop"
+          # - "opencore-configurator"
+          # - "paseo"
           - "raspberry-pi-imager"
           - "rectangle-pro"
           - "sf-symbols"
           - "temurin@25"
-          # - "th-ch/youtube-music/youtube-music"
           - "neved4/homebrew-tap/pear"
-          # - "wezterm"
           - "whyfi"
           - "viscosity"
           - "vivaldi"
@@ -222,7 +205,6 @@ packages:
           - "helmfile"
         casks:
           - "dbeaver-community"
-          # - "flameshot" # cask disabled by Homebrew 2026-09-01: fails the macOS Gatekeeper check
           - "jordanbaird-ice"
           - "kap"
           - "kubecontext"
@@ -235,8 +217,6 @@ packages:
 
       - name: "kloia"
         brews:
-          # - "ansible"
-          # - "ansible-lint"
           - "ankitpokhrel/jira-cli/jira-cli"
           - "aws/tap/eks-node-viewer"
           - "danielfoehrkn/switch/switch"
@@ -248,7 +228,6 @@ packages:
           - "pango"
           - "poppler"
           - "redis"
-          # - "robzolkos/fizzy-cli/fizzy-cli"
           - "tftp-now"
           - "turbot/tap/steampipe"
         casks:
@@ -258,7 +237,7 @@ packages:
           - "dbeaver-community"
           - "deepl"
           - "drawio"
-          # - "flameshot" # cask disabled by Homebrew 2026-09-01: fails the macOS Gatekeeper check
+          # - "flameshot"
           - "jordanbaird-ice"
           - "kap"
           - "kubecontext"

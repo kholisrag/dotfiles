@@ -242,6 +242,60 @@ function initialize_xcode() {
   fi
 }
 
+function initialize_blender_mcp() {
+  echo "checking for blender mcp..."
+  if ! command -v blender >/dev/null 2>&1; then
+    echo "blender is not installed, skipping"
+    return 0
+  fi
+
+  local repo="https://projects.blender.org/lab/blender_mcp.git"
+  local tag="v1.0.3"
+  local server_source="git+${repo}@${tag}#subdirectory=mcp"
+
+  local blender_series
+  blender_series="$(blender --version | awk 'NR==1 {split($2, v, "."); print v[1] "." v[2]}')"
+  if [[ -d "{{ $.chezmoi.destDir }}/Library/Application Support/Blender/${blender_series}/extensions/user_default/mcp" ]]; then
+    echo "blender mcp add-on already installed!!"
+  else
+    echo "installing the blender mcp add-on ${tag}..."
+    local workdir
+    workdir="$(mktemp -d)"
+    if git clone --quiet --depth 1 --branch "$tag" "$repo" "$workdir/src" &&
+      mkdir -p "$workdir/out" &&
+      blender --command extension build --source-dir "$workdir/src/addon/blender_mcp_addon" --output-dir "$workdir/out" &&
+      blender --command extension install-file -r user_default --enable "$workdir/out"/*.zip; then
+      echo "blender mcp add-on installed"
+    else
+      echo "WARNING: could not install the blender mcp add-on"
+    fi
+    rm -rf "$workdir"
+  fi
+
+  if command -v claude >/dev/null 2>&1; then
+    if claude mcp get blender >/dev/null 2>&1; then
+      echo "blender mcp already registered in claude code!!"
+    else
+      echo "registering blender mcp in claude code..."
+      claude mcp add --scope user blender -- uvx --from "$server_source" blender-mcp ||
+        echo "WARNING: could not register blender mcp in claude code"
+    fi
+  fi
+
+  local antigravity_config="{{ $.chezmoi.destDir }}/.gemini/antigravity/mcp_config.json"
+  if [[ -f "$antigravity_config" ]] && command -v yq >/dev/null 2>&1; then
+    if [[ "$(yq '.mcpServers | has("blender")' "$antigravity_config")" == "true" ]]; then
+      echo "blender mcp already registered in antigravity!!"
+    else
+      echo "registering blender mcp in antigravity..."
+      SERVER_SOURCE="$server_source" yq -i \
+        '.mcpServers.blender = {"command": "uvx", "args": ["--from", strenv(SERVER_SOURCE), "blender-mcp"]}' \
+        "$antigravity_config" ||
+        echo "WARNING: could not register blender mcp in antigravity"
+    fi
+  fi
+}
+
 function main_{{ $item.name }}() {
   echo "initializing tools..."
   initialize_github_cli
@@ -253,6 +307,7 @@ function main_{{ $item.name }}() {
 {{- if has "kholisrag" $.workspaces }}
   initialize_android_sdk
   initialize_xcode
+  initialize_blender_mcp
 {{- end }}
 }
 
