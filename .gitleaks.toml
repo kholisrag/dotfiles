@@ -5,3 +5,20 @@ title = "kholisrag dotfiles gitleaks config"
 # useDefault will extend the base configuration with the default gitleaks config:
 # https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml
 useDefault = true
+
+# Post-quantum only: sops and age files may be encrypted to age1pq1… recipients, never to
+# classic X25519 or SSH keys. Both rules read public material, so a finding is a policy
+# violation rather than a leaked credential: re-encrypt, do not allowlist.
+[[rules]]
+id = "age-classic-recipient"
+description = "A classic (not post-quantum) age public key. Only age1pq1… recipients are allowed: a file encrypted to a classic key can be opened by a future quantum computer."
+regex = '''\bage1[02-9ac-hj-np-z]{58}\b'''
+keywords = ["age1"]
+tags = ["age", "sops", "post-quantum"]
+
+[[rules]]
+id = "age-classic-ciphertext"
+description = "age ciphertext wrapped for a classic X25519 or SSH recipient. Re-encrypt to an age1pq1… recipient (sops: updatekeys, then rotate)."
+regex = '''YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0\+I(?:FgyNTUxOS|HNzaC1lZDI1NTE5I|HNzaC1yc2Eg)|(?m)^-> (?:X25519|ssh-ed25519|ssh-rsa) '''
+keywords = ["YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0", "-> X25519", "-> ssh-ed25519", "-> ssh-rsa"]
+tags = ["age", "sops", "post-quantum"]
