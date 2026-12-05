@@ -12,6 +12,8 @@ export XDG_CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
 export ZDOTDIR=${ZDOTDIR:-$XDG_CONFIG_HOME/zsh}
 
 [[ ! -d /opt/homebrew/share/android-commandlinetools ]] || export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+export MAESTRO_CLI_NO_ANALYTICS=true
+export MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 
 # Ensure path arrays do not contain duplicates.
 typeset -gU path fpath
