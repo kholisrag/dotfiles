@@ -1,3 +1,4 @@
+{{- if ne .device_role "agent" -}}
 {{- $antidoteVersion := (gitHubLatestRelease "mattmc3/antidote").TagName -}}
 [".config/zsh/.antidote"]
   type = "archive"
@@ -5,3 +6,4 @@
   exact = true
   stripComponents = 1
   refreshPeriod = "24h"
+{{- end }}

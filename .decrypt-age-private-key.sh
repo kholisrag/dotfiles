@@ -1,5 +1,11 @@
 #!/bin/sh
 
+# Agent workspace (CZ_DEVICE_ROLE=agent): never touch the main age key.
+# Agent secrets are decrypted at use time with CZ_AGENT_AGE_KEY instead.
+if [ "${CZ_DEVICE_ROLE:-}" = "agent" ] || grep -qs "^  device_role = .agent.$" "${HOME}/.config/chezmoi/chezmoi.toml"; then
+  exit 0
+fi
+
 # Check if chezmoi is in PATH first, otherwise use the one in HOME/bin
 if command -v chezmoi &> /dev/null; then
   chezmoi_bin_path="$(command -v chezmoi)"

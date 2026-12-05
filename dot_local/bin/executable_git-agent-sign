@@ -1,0 +1,46 @@
+#!/bin/sh
+# gpg.ssh.program for the agent workspace. On `ssh-keygen -Y sign`, decrypts
+# ~/.ssh/agent_signing_key.age with the age identity in CZ_AGENT_AGE_KEY into
+# memory-backed storage (once per boot) and signs with it. Every other call
+# goes straight to ssh-keygen.
+set -eu
+
+if [ "${1:-}" != "-Y" ] || [ "${2:-}" != "sign" ]; then
+  exec ssh-keygen "$@"
+fi
+
+encrypted="$HOME/.ssh/agent_signing_key.age"
+runtime_dir="/dev/shm"
+[ -d "$runtime_dir" ] && [ -w "$runtime_dir" ] || runtime_dir="${TMPDIR:-/tmp}"
+private_key="$runtime_dir/agent_signing_key-$(id -u)"
+
+if [ ! -s "$private_key" ]; then
+  if [ -z "${CZ_AGENT_AGE_KEY:-}" ]; then
+    echo "git-agent-sign: CZ_AGENT_AGE_KEY is not set; add it to the cloud environment's variables" >&2
+    exit 1
+  fi
+  if [ ! -f "$encrypted" ]; then
+    echo "git-agent-sign: $encrypted is missing; run agent-keygen.sh in the dotfiles repo" >&2
+    exit 1
+  fi
+  umask 077
+  identity="$(mktemp "$runtime_dir/agent-age-XXXXXX")"
+  trap 'rm -f "$identity" "$private_key.tmp"' EXIT
+  printf '%s\n' "$CZ_AGENT_AGE_KEY" >"$identity"
+  age --decrypt --identity "$identity" --output "$private_key.tmp" "$encrypted"
+  mv "$private_key.tmp" "$private_key"
+  rm -f "$identity"
+  trap - EXIT
+fi
+
+previous=""
+for arg in "$@"; do
+  shift
+  if [ "$previous" = "-f" ]; then
+    set -- "$@" "$private_key"
+  else
+    set -- "$@" "$arg"
+  fi
+  previous="$arg"
+done
+exec ssh-keygen "$@"

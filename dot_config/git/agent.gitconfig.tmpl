@@ -1,0 +1,15 @@
+# Agent workspace only (CZ_DEVICE_ROLE=agent). Included from a checkout's
+# .git/config, so it wins over the session's global ~/.gitconfig.
+# Signs as kholisrag with the signing-only key from agent-keygen.sh.
+[user]
+	name = Kholis Respati Agum Gumelar
+	email = 4683704+kholisrag@users.noreply.github.com
+	signingkey = {{ .chezmoi.homeDir }}/.ssh/agent_signing_key.pub
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	program = {{ .chezmoi.homeDir }}/.local/bin/git-agent-sign
+[commit]
+	gpgsign = true
+[tag]
+	gpgSign = true
