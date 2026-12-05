@@ -1,0 +1,183 @@
+#!{{ lookPath "bash" }}
+# Uninstall homebrew formulae/casks that were dropped from .chezmoidata/packages.yaml,
+# either by deleting the entry or by commenting it out, in the common list or in
+# any workspace this machine has selected.
+#
+# A package is a removal candidate when it is
+#   - listed in the state file from the previous run (i.e. chezmoi managed it), or
+#   - commented out (`# - "name"`) in the common list or a selected workspace,
+# and it is no longer wanted by the common list or any selected workspace.
+# Only candidates that are actually installed get uninstalled. Packages installed
+# by hand and never listed in packages.yaml are left alone.
+#
+# Set CZ_BREW_CLEANUP_DRY_RUN=true to print what would be removed without doing it.
+set -euo pipefail
+
+{{ if eq .chezmoi.os "darwin" -}}
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/chezmoi"
+readonly STATE_DIR
+readonly STATE_FILE="${STATE_DIR}/homebrew-packages.tsv"
+readonly DRY_RUN="${CZ_BREW_CLEANUP_DRY_RUN:-false}"
+
+function log_info { printf '[uninstall-removed-homebrew-packages] %s\n' "$1" >&2; }
+function log_warn { printf '[uninstall-removed-homebrew-packages] WARN: %s\n' "$1" >&2; }
+
+# Workspaces selected for this machine.
+function selected_workspaces {
+{{- range $.workspaces }}
+{{- if . }}
+  printf '%s\n' {{ . | quote }}
+{{- end }}
+{{- end }}
+  :
+}
+
+# Packages wanted right now: "<kind>\t<name>", kind is brew or cask.
+function desired_packages {
+{{- range .packages.darwin.homebrew.brews }}
+  printf 'brew\t%s\n' {{ . | quote }}
+{{- end }}
+{{- range .packages.darwin.homebrew.casks }}
+  printf 'cask\t%s\n' {{ . | quote }}
+{{- end }}
+{{- range .packages.darwin.workspaces }}
+{{- if has .name $.workspaces }}
+{{- range .brews }}
+  printf 'brew\t%s\n' {{ . | quote }}
+{{- end }}
+{{- range .casks }}
+  printf 'cask\t%s\n' {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
+  :
+}
+
+# Raw packages.yaml, embedded so that commenting a line out changes this
+# script's content and makes chezmoi re-run it.
+function packages_yaml {
+  cat <<'CHEZMOI_PACKAGES_YAML_EOF'
+{{ include ".chezmoidata/packages.yaml" }}
+CHEZMOI_PACKAGES_YAML_EOF
+}
+
+# Commented-out brews/casks: "<owner>\t<kind>\t<name>", owner is @common or a
+# workspace name.
+function commented_packages {
+  packages_yaml | awk '
+    /^[[:space:]]*homebrew:[[:space:]]*$/   { owner = "@common"; section = ""; next }
+    /^[[:space:]]*workspaces:[[:space:]]*$/ { owner = ""; section = ""; next }
+    /^[[:space:]]*-[[:space:]]*name:/ {
+      name = $0
+      sub(/^[[:space:]]*-[[:space:]]*name:[[:space:]]*/, "", name)
+      gsub(/["\047[:space:]]/, "", name)
+      owner = name; section = ""; next
+    }
+    /^[[:space:]]*(taps|brews|casks|mas):/ {
+      section = $0
+      sub(/^[[:space:]]*/, "", section)
+      sub(/:.*/, "", section)
+      next
+    }
+    /^[[:space:]]*#[[:space:]]*-[[:space:]]*"[^"]+"/ {
+      if (owner == "" || (section != "brews" && section != "casks")) next
+      pkg = $0
+      sub(/^[[:space:]]*#[[:space:]]*-[[:space:]]*"/, "", pkg)
+      sub(/".*/, "", pkg)
+      kind = (section == "brews") ? "brew" : "cask"
+      printf "%s\t%s\t%s\n", owner, kind, pkg
+    }
+  '
+}
+
+# "<kind>\t<short name>" — strip any user/tap/ prefix so qualified and bare
+# names compare equal.
+function normalize {
+  awk -F '\t' '{ n = split($2, p, "/"); printf "%s\t%s\n", $1, p[n] }'
+}
+
+# Warn about packages installed by hand that packages.yaml doesn't list for this
+# machine yet. Formulae pulled in only as dependencies are ignored, and so is
+# anything this run is already removing.
+function warn_unmanaged {
+  local -r tmp_dir="$1"
+
+  {
+    brew leaves --installed-on-request 2>/dev/null | awk '{ printf "brew\t%s\n", $0 }'
+    brew list --cask -1 2>/dev/null | awk '{ printf "cask\t%s\n", $0 }'
+  } | normalize | sort -u >"${tmp_dir}/installed"
+
+  sort -u "${tmp_dir}/desired" "${tmp_dir}/removed" >"${tmp_dir}/known"
+  comm -23 "${tmp_dir}/installed" "${tmp_dir}/known" >"${tmp_dir}/unmanaged"
+
+  [[ -s "${tmp_dir}/unmanaged" ]] || return 0
+
+  log_warn "installed manually but not in .chezmoidata/packages.yaml for this machine yet:"
+  local kind name
+  while IFS=$'\t' read -r kind name; do
+    log_warn "  ${kind} ${name}"
+  done <"${tmp_dir}/unmanaged"
+  log_warn "add them under the common list or a selected workspace to manage them with chezmoi,"
+  log_warn "or uninstall them if they are no longer needed."
+}
+
+function main {
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+
+  local tmp_dir
+  tmp_dir="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '${tmp_dir}'" EXIT
+
+  desired_packages | normalize | sort -u >"${tmp_dir}/desired"
+
+  # Commented entries, limited to the common list and selected workspaces.
+  selected_workspaces >"${tmp_dir}/owners"
+  printf '@common\n' >>"${tmp_dir}/owners"
+  commented_packages \
+    | awk -F '\t' 'NR == FNR { keep[$1] = 1; next } keep[$1] { printf "%s\t%s\n", $2, $3 }' \
+      "${tmp_dir}/owners" - \
+    | normalize >"${tmp_dir}/candidates"
+
+  if [[ -f "${STATE_FILE}" ]]; then
+    normalize <"${STATE_FILE}" >>"${tmp_dir}/candidates"
+  fi
+
+  sort -u "${tmp_dir}/candidates" | comm -23 - "${tmp_dir}/desired" >"${tmp_dir}/removed"
+
+  local kind name removed_formula=false
+  while IFS=$'\t' read -r kind name; do
+    [[ -n "${name}" ]] || continue
+    if ! brew list "--${kind/brew/formula}" --versions "${name}" >/dev/null 2>&1; then
+      continue
+    fi
+    if [[ "${DRY_RUN}" == "true" ]]; then
+      log_info "would uninstall ${kind} ${name}"
+      continue
+    fi
+    log_info "uninstalling ${kind} ${name}..."
+    if brew uninstall "--${kind/brew/formula}" "${name}"; then
+      [[ "${kind}" == "brew" ]] && removed_formula=true
+    else
+      log_warn "failed to uninstall ${kind} ${name} (still a dependency of something?), skipping"
+    fi
+  done <"${tmp_dir}/removed"
+
+  warn_unmanaged "${tmp_dir}"
+
+  if [[ "${DRY_RUN}" == "true" ]]; then
+    log_info "dry run: state file left untouched"
+    return 0
+  fi
+
+  if [[ "${removed_formula}" == "true" ]]; then
+    log_info "removing dependencies that are no longer needed..."
+    brew autoremove || log_warn "brew autoremove failed"
+  fi
+
+  mkdir -p "${STATE_DIR}"
+  desired_packages | sort -u >"${STATE_FILE}"
+}
+
+main "$@"
+{{ end -}}
