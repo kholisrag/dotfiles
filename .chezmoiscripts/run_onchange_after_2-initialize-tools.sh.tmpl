@@ -204,6 +204,14 @@ function initialize_android_sdk() {
     echo "installing android emulator..."
     android --sdk="$sdk" sdk install emulator || echo "WARNING: could not install the android emulator"
   fi
+
+  local image="system-images;android-37.2-beta1;google_apis_playstore_ps16k;arm64-v8a"
+  if [[ -d "$sdk/$(echo "$image" | tr ';' '/')" ]]; then
+    echo "android system image already installed!!"
+  else
+    echo "installing android system image..."
+    android --sdk="$sdk" sdk install "$image" || echo "WARNING: could not install the android system image"
+  fi
 }
 
 function initialize_xcode() {

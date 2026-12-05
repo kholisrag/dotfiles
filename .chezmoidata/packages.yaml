@@ -149,13 +149,14 @@ packages:
         casks:
           - "aldente"
           - "android-commandlinetools"
+          - "android-studio"
           - "balenaetcher"
           - "betterdisplay"
           - "blender"
           - "cleanshot"
           - "daisydisk"
           - "drawio"
-          - "gitkraken"
+          # - "gitkraken"
           - "handbrake-app"
           - "loopback"
           - "mitmproxy"
@@ -169,7 +170,7 @@ packages:
           - "neved4/homebrew-tap/pear"
           - "whyfi"
           - "viscosity"
-          - "vivaldi"
+          # - "vivaldi"
         mas:
           - id: 1548711022
             name: "Barbee"
