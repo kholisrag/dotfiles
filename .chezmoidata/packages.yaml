@@ -125,7 +125,7 @@ packages:
         - "pearcleaner"
         - "rambox"
         - "steipete/tap/codexbar"
-        - "visual-studio-code"
+        # - "visual-studio-code"
         - "vlc"
         - "xcodes-app"
         - "yaak"
