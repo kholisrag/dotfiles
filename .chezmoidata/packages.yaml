@@ -130,6 +130,7 @@ packages:
         - "pearcleaner"
         - "rambox"
         - "steipete/tap/codexbar"
+        - "t3-code"
         # - "visual-studio-code"
         - "vlc"
         - "xcodes-app"
